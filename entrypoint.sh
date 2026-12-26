@@ -7,7 +7,7 @@ export STATE_DIR=${STATE_DIR:-/run/relay} TZ=UTC
 SYNC_INTERVAL=${SYNC_INTERVAL:-900}
 MAX_STALE=${MAX_STALE:-21600}      # sem sync por tanto tempo => encerra (fail-closed)
 NTP_ALLOW=${NTP_ALLOW:-"192.168.0.0/16 10.0.0.0/8 172.16.0.0/12"}
-NTP_STRATUM=${NTP_STRATUM:-3}      # precisão real: dezenas de ms (HTTP), não é stratum 1
+NTP_STRATUM=${NTP_STRATUM:-3}      # precisão real: dezenas de ms (HTTPS), não é stratum 1
 export SYNC_INTERVAL
 
 log() { echo "[entrypoint] $*"; }
@@ -26,7 +26,7 @@ done
 # --- 2) chrony.conf
 conf="$STATE_DIR/chrony.conf"
 $SU sh -c 'cat > "$1"' sh "$conf" <<CONF
-# Fonte local (hora do libfaketime, derivada do HTTP)
+# Fonte local (hora do libfaketime, derivada do HTTPS)
 local stratum $NTP_STRATUM
 cmdport 0
 pidfile /run/pid/chronyd.pid

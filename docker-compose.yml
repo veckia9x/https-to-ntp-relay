@@ -1,7 +1,7 @@
 services:
-  htpdate-ntp-relay:
+  https-to-ntp-relay:
     build: .
-    container_name: htpdate_ntp_relay
+    container_name: https_to_ntp_relay
     restart: unless-stopped
     ports:
       # NTP_BIND: IP da LAN do host (ex.: 192.168.1.115). O padrão publica em todas as

@@ -1,4 +1,4 @@
-# HTTP-to-NTP Relay (`htpdate-ntp-relay`)
+# HTTPS-to-NTP Relay (`https-to-ntp-relay`)
 
 > [!IMPORTANT]
 > **Aviso de uso de IA:** este projeto e sua documentação foram criados com auxílio de ferramentas de IA generativa. O código deve ser revisado, testado e validado antes de qualquer uso em produção. Use por sua conta e risco.
@@ -28,7 +28,7 @@ Container Docker autocontido que obtém a hora **exclusivamente pelos cabeçalho
 
 ## Visão geral
 
-- **Fonte da hora:** cabeçalhos HTTP `Date` (resolução de 1 s) de várias fontes HTTPS, com TLS verificado e requisições paralelas.
+- **Fonte da hora:** cabeçalhos `Date` (resolução de 1 s) de respostas de várias fontes HTTPS, com TLS verificado e requisições paralelas.
 - **Algoritmo:** interseção de janelas de tempo de várias amostras em fases diferentes do segundo + mediana entre fontes + rejeição de fontes divergentes.
 - **Distribuição:** `chronyd` sob `libfaketime`, com `-x` (nunca altera o relógio do kernel e não precisa de `CAP_SYS_TIME`).
 - **Fail-closed:** nada é servido antes do primeiro sync bem-sucedido; se ficar tempo demais sem sincronizar, o container encerra.
@@ -54,7 +54,7 @@ Container Docker autocontido que obtém a hora **exclusivamente pelos cabeçalho
 
 1. Dispara `SAMPLES` (padrão 12) requisições `HEAD` HTTPS em paralelo para cada fonte de `TIME_SOURCES`.
 2. Para cada requisição o `curl` informa os tempos (`time_pretransfer`, `time_starttransfer`, `time_total`) e o cabeçalho `Date` é extraído da resposta.
-3. Como o servidor gera o `Date` entre o envio da requisição e a chegada do primeiro byte, e o `Date` HTTP tem resolução de 1 segundo, cada amostra define uma janela para a **âncora** (`hora real − uptime`):
+3. Como o servidor gera o `Date` entre o envio da requisição e a chegada do primeiro byte, e o cabeçalho `Date` tem resolução de 1 segundo, cada amostra define uma janela para a **âncora** (`hora real − uptime`):
    - `glo = envio + time_pretransfer` (limite inferior do instante de geração)
    - `ghi = fim − (time_total − time_starttransfer)` (limite superior do instante de geração)
    - `âncora ∈ [Date − ghi, Date + 1 − glo]`
@@ -103,7 +103,7 @@ allow 172.16.0.0/12
 | Arquivo | Função |
 |---|---|
 | `Dockerfile` | Imagem Alpine fixada por tag + digest; instala `chrony`, `curl`, `libfaketime`, `tini`, `su-exec` e `ca-certificates`; define healthcheck e entrypoint. |
-| `docker-compose.yml` | Serviço `htpdate-ntp-relay`: publicação da porta `123/udp`, hardening, tmpfs, limites e rotação de logs. |
+| `docker-compose.yml` | Serviço `https-to-ntp-relay`: publicação da porta `123/udp`, hardening, tmpfs, limites e rotação de logs. |
 | `entrypoint.sh` | Sync inicial com backoff, geração do `chrony.conf`, loop de sync periódico e execução do `chronyd` sob `libfaketime`. |
 | `sync-time.sh` | Medição da hora via HTTPS, cálculo da âncora, escrita atômica do estado e atualização do `spec` do `libfaketime`. |
 | `healthcheck.sh` | Verifica se o `chronyd` responde e se o último sync está dentro do limite. |
@@ -138,7 +138,7 @@ O `docker-compose.yml` só repassa ao container as variáveis listadas em `envir
 
 ```yaml
 services:
-  htpdate-ntp-relay:
+  https-to-ntp-relay:
     environment:
       - TIME_SOURCES=https://www.google.com https://www.microsoft.com https://www.apple.com https://www.amazon.com
       - SYNC_INTERVAL=900
@@ -180,7 +180,7 @@ Os valores de `NTP_BIND` e `NTP_ALLOW` podem ser passados por variável de ambie
 ### Acompanhar logs
 
 ```bash
-docker logs -f htpdate_ntp_relay
+docker logs -f https_to_ntp_relay
 ```
 
 Exemplos de mensagens:
@@ -192,14 +192,14 @@ Exemplos de mensagens:
 ### Status do healthcheck
 
 ```bash
-docker inspect --format '{{.State.Health.Status}}' htpdate_ntp_relay
-docker ps --filter name=htpdate_ntp_relay
+docker inspect --format '{{.State.Health.Status}}' https_to_ntp_relay
+docker ps --filter name=https_to_ntp_relay
 ```
 
 ### Consultar o `chronyd` de dentro do container
 
 ```bash
-docker exec htpdate_ntp_relay su-exec chrony chronyc -n tracking
+docker exec https_to_ntp_relay su-exec chrony chronyc -n tracking
 ```
 
 ### Testar o NTP a partir de outro host da LAN
@@ -244,7 +244,7 @@ docker compose stop
 
 ## Precisão e limitações
 
-- **Precisão típica:** aproximadamente ±0,1–0,3 s, limitada pela resolução de 1 s do cabeçalho `Date` do HTTP. É adequado para DVRs, câmeras e IoT; **não substitui um stratum 1 real**.
+- **Precisão típica:** aproximadamente ±0,1–0,3 s, limitada pela resolução de 1 s do cabeçalho `Date`. É adequado para DVRs, câmeras e IoT; **não substitui um stratum 1 real**.
 - **Stratum anunciado:** 3 (configurável por `NTP_STRATUM`).
 - **Dependência do tick monotônico:** a medição de intervalos e o avanço do relógio do `libfaketime` usam o contador monotônico do kernel. O relógio de parede do host não é lido, mas um **salto** desse relógio após o início pode deslocar a hora servida até a próxima correção (o `libfaketime` calcula a hora a partir do relógio real do processo).
 - **Dependência de rede/DNS:** se todas as fontes HTTPS ficarem inacessíveis, o relay continua servindo a última hora válida até `MAX_STALE` e depois encerra (fail-closed).
@@ -258,10 +258,10 @@ docker compose stop
 
 ### O container fica reiniciando ou não abre a porta 123
 
-- Verifique os logs (`docker logs htpdate_ntp_relay`). O mais comum é o sync inicial estar falhando.
+- Verifique os logs (`docker logs https_to_ntp_relay`). O mais comum é o sync inicial estar falhando.
 - Teste a saída HTTPS/DNS do container/host para as fontes:
   ```bash
-  docker exec htpdate_ntp_relay su-exec chrony curl -sI https://www.google.com | head
+  docker exec https_to_ntp_relay su-exec chrony curl -sI https://www.google.com | head
   ```
 - Verifique se há firewall/proxy bloqueando HTTPS (443) ou DNS.
 - Confirme que `TIME_SOURCES` contém URLs com `Date` e que aceitam `HEAD`.
@@ -269,7 +269,7 @@ docker compose stop
 ### Container fica `unhealthy`
 
 - O healthcheck exige `chronyc -n tracking` funcionando e sync recente (< `3 × SYNC_INTERVAL`).
-- Veja `docker logs htpdate_ntp_relay` e procure falhas de sync (`fontes divergentes`, `apenas N fonte(s) válida(s)`).
+- Veja `docker logs https_to_ntp_relay` e procure falhas de sync (`fontes divergentes`, `apenas N fonte(s) válida(s)`).
 - Aumente `SAMPLES` ou adicione fontes mais estáveis em `TIME_SOURCES`.
 - Se a internet estiver instável, considere aumentar `SYNC_INTERVAL`/`MAX_STALE` com cautela (a hora servida dependerá de uma âncora mais antiga).
 
