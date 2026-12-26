@@ -300,7 +300,17 @@ docker compose stop
 
 ## Licença
 
-Não há arquivo de licença no repositório; o projeto é disponibilizado como está, sem garantias. Adicione uma licença explícita se for redistribuí-lo.
+Este projeto está licenciado sob a **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)** — veja o texto completo em [`LICENSE`](LICENSE).
+
+Em resumo:
+
+- **Uso não comercial permitido:** você pode usar, estudar, modificar e redistribuir o projeto para fins não comerciais.
+- **Créditos obrigatórios:** qualquer cópia, distribuição ou obra derivada deve manter a atribuição ao autor original (`veckia9x`) e indicar se foram feitas alterações.
+- **Compartilhamento igual (ShareAlike):** alterações e obras derivadas devem ser distribuídas sob esta mesma licença (CC BY-NC-SA 4.0), preservando a restrição de uso não comercial.
+- **Uso comercial:** não é permitido sem autorização prévia do detentor dos direitos autorais.
+- **Sem garantias:** o software é fornecido como está.
+
+O texto acima é apenas um resumo informativo; em caso de dúvida, prevalece o texto integral da licença em [`LICENSE`](LICENSE).
 
 ## Aviso de uso de IA
 
