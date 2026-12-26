@@ -1,0 +1,32 @@
+services:
+  htpdate-ntp-relay:
+    build: .
+    container_name: htpdate_ntp_relay
+    restart: unless-stopped
+    ports:
+      # NTP_BIND: IP da LAN do host (ex.: 192.168.1.115). O padrão publica em todas as
+      # interfaces IPv4; o Docker ignora ufw/firewalld, então prefira um IP específico.
+      - "${NTP_BIND:-0.0.0.0}:123:123/udp"
+    environment:
+      - TZ=UTC
+      # Redes autorizadas a consultar (separadas por espaço)
+      - NTP_ALLOW=${NTP_ALLOW:-192.168.0.0/16 10.0.0.0/8 172.16.0.0/12}
+      # - TIME_SOURCES=https://www.google.com https://www.microsoft.com https://www.apple.com https://www.amazon.com
+    # A porta 123 é liberada por sysctl, não por CAP_NET_BIND_SERVICE
+    sysctls:
+      - net.ipv4.ip_unprivileged_port_start=0
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, NET_BIND_SERVICE]   # privdrop do chronyd, su-exec e porta 123
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /run:uid=100,gid=101,mode=0755,size=1m,noexec,nosuid
+      - /run/pid:mode=0755,size=64k,noexec,nosuid   # pidfile do chronyd (escrito como root)
+      - /tmp:uid=100,gid=101,mode=1777,size=1m,noexec,nosuid
+    mem_limit: 64m
+    pids_limit: 64
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options: { max-size: "1m", max-file: "3" }
