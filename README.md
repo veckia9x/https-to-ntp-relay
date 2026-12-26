@@ -1,11 +1,15 @@
 # HTTPS-to-NTP Relay (`https-to-ntp-relay`)
 
+[![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+
 > [!IMPORTANT]
 > **Aviso de uso de IA:** este projeto e sua documentação foram criados com auxílio de ferramentas de IA generativa. O código deve ser revisado, testado e validado antes de qualquer uso em produção. Use por sua conta e risco.
 
 Container Docker autocontido que obtém a hora **exclusivamente pelos cabeçalhos `Date` de servidores HTTPS públicos** e a serve via **NTP (UDP 123)** para a sua LAN. Não lê o relógio de parede do host em nenhum momento.
 
 **Motivação:** permitir que a LAN tenha um servidor NTP local mesmo quando o provedor de internet (ISP) bloqueia o acesso de saída a servidores NTP externos, incluindo os oficiais. O relay obtém a hora por HTTPS (porta 443, normalmente liberada) e a redistribui localmente por UDP 123 para dispositivos como DVRs, câmeras IP, IoT, rádios e placas antigas.
+
+**Repositório:** <https://github.com/veckia9x/https-to-ntp-relay> · **Licença:** [CC BY-NC-SA 4.0](LICENSE) · **Autor:** `veckia9x`
 
 ---
 
@@ -107,6 +111,7 @@ allow 172.16.0.0/12
 | `entrypoint.sh` | Sync inicial com backoff, geração do `chrony.conf`, loop de sync periódico e execução do `chronyd` sob `libfaketime`. |
 | `sync-time.sh` | Medição da hora via HTTPS, cálculo da âncora, escrita atômica do estado e atualização do `spec` do `libfaketime`. |
 | `healthcheck.sh` | Verifica se o `chronyd` responde e se o último sync está dentro do limite. |
+| `LICENSE` | Licença CC BY-NC-SA 4.0 (uso não comercial, créditos obrigatórios e compartilhamento igual). |
 | `README.md` | Este documento. |
 
 ---
